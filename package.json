@@ -1,0 +1,13 @@
+{
+  "name": "vietkite-admin",
+  "version": "1.0.0",
+  "description": "Admin dashboard for managing VietKite tour html files",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "express": "^4.19.2"
+  }
+}

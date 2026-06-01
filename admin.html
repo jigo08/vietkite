@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VietKite Admin</title>
+  <style>
+    :root{--bg:#f3f4f8;--card:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--brand:#e8510a;--ok:#15803d;--danger:#dc2626}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    .hidden{display:none!important}.msg{font-size:13px;min-height:18px;margin-top:8px}.msg.err{color:var(--danger)}.msg.ok{color:var(--ok)}
+    input,select,button,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+    button{cursor:pointer;background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700} button.secondary{background:#fff;color:var(--text)} button.success{background:var(--ok);border-color:var(--ok)}
+    .field{margin-bottom:12px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+
+    .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+    .login-card{width:min(460px,100%);background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+    .status{font-size:12px;color:var(--muted)}
+
+    .app{min-height:100vh;display:grid;grid-template-columns:260px 1fr}
+    .sidebar{background:#0b0c10;color:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:10px}
+    .logo{font-size:28px;font-weight:900;padding:8px 10px}
+    .menu-btn{background:transparent;border:0;color:#fff;text-align:left;padding:12px 10px;border-radius:10px;font-weight:700}
+    .menu-btn.active,.menu-btn:hover{background:#171923}.sidebar-foot{margin-top:auto}
+
+    .content{padding:18px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tour-list{max-height:380px;overflow:auto;margin-top:8px}
+    .tour-item{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;background:#fff}
+    .tour-item.active{border-color:var(--brand);background:#fff7f3}
+    .tour-item h4{margin:0 0 4px;font-size:14px}.tour-item p{margin:0;font-size:12px;color:var(--muted)}
+    .edit-layout{display:grid;grid-template-columns:340px 1fr;gap:12px}.scroll{max-height:72vh;overflow:auto}
+    .edit-header{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+    .control-list{display:grid;gap:8px}.ctl{border:1px solid var(--line);border-radius:10px;padding:9px;background:#fff}
+    .ctl small{display:block;color:var(--muted);margin-bottom:4px}.ctl textarea,.ctl input{font-size:13px}
+    .preview{border:1px solid var(--line);border-radius:10px;height:320px;overflow:hidden;background:#fff;margin-top:10px}
+    .preview iframe{width:100%;height:100%;border:0}
+    @media(max-width:980px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:10}.edit-layout{grid-template-columns:1fr}.grid2,.edit-header{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h2>Admin Login</h2>
+      <p class="status">Dang nhap de quan ly landing page online.</p>
+      <div class="field"><label>Account</label><input id="account" /></div>
+      <div class="field"><label>Password</label><input id="password" type="password" /></div>
+      <button id="loginBtn">Dang nhap</button>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo">VietKite</div>
+      <button id="navAdd" class="menu-btn active">Them tour</button>
+      <button id="navEdit" class="menu-btn">Sua tour</button>
+      <div class="sidebar-foot"><button id="logoutBtn" class="menu-btn">Dang xuat</button></div>
+    </aside>
+
+    <main class="content">
+      <div class="top">
+        <div>
+          <h2 id="pageTitle" style="margin:0">Them tour</h2>
+          <div id="autoStatus" class="status">Dashboard tu dong cap nhat danh sach tours...</div>
+        </div>
+      </div>
+
+      <section id="addView" class="box">
+        <h3 style="margin-top:0">Tao landing page tour moi</h3>
+        <div class="grid2">
+          <div class="field"><label>Slug tour</label><input id="newSlug" placeholder="lao-6n5d" /></div>
+          <div class="field"><label>Tieu de tour</label><input id="newTitle" placeholder="Tour Lao 6N5D" /></div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>Template tu tour co san</label>
+            <select id="templateSlug"><option value="">Khong dung template</option></select>
+          </div>
+          <div class="field" style="display:flex;align-items:flex-end"><button id="createBtn" class="success">Them tour</button></div>
+        </div>
+        <div id="addMsg" class="msg"></div>
+      </section>
+
+      <section id="editView" class="hidden">
+        <div class="edit-layout">
+          <div class="box">
+            <h3 style="margin-top:0">Danh sach tours</h3>
+            <div id="tourList" class="tour-list"></div>
+          </div>
+          <div class="box scroll">
+            <h3 style="margin-top:0">Sua landing page</h3>
+            <div class="edit-header">
+              <div class="field"><label>Slug</label><input id="editSlug" /></div>
+              <div class="field"><label>Tieu de</label><input id="editTitle" /></div>
+              <button id="renameBtn" class="secondary" style="width:auto">Doi ten</button>
+            </div>
+            <h4 style="margin:12px 0 8px">Noi dung text</h4>
+            <div id="textControls" class="control-list"></div>
+            <h4 style="margin:12px 0 8px">Hinh anh</h4>
+            <div id="imageControls" class="control-list"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+              <button id="reloadBtn" class="secondary">Tai lai controls</button>
+              <button id="saveBtn">Luu landing page</button>
+            </div>
+            <div id="editMsg" class="msg"></div>
+            <div class="preview"><iframe id="previewFrame"></iframe></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = { token: localStorage.getItem("vk_admin_token") || "", tours: [], currentSlug: "", editDoc: null, pollingId: null };
+    const els = {
+      loginView: document.getElementById("loginView"), appView: document.getElementById("appView"), account: document.getElementById("account"), password: document.getElementById("password"), loginBtn: document.getElementById("loginBtn"), loginMsg: document.getElementById("loginMsg"),
+      navAdd: document.getElementById("navAdd"), navEdit: document.getElementById("navEdit"), pageTitle: document.getElementById("pageTitle"), autoStatus: document.getElementById("autoStatus"), addView: document.getElementById("addView"), editView: document.getElementById("editView"), logoutBtn: document.getElementById("logoutBtn"),
+      newSlug: document.getElementById("newSlug"), newTitle: document.getElementById("newTitle"), templateSlug: document.getElementById("templateSlug"), createBtn: document.getElementById("createBtn"), addMsg: document.getElementById("addMsg"),
+      tourList: document.getElementById("tourList"), editSlug: document.getElementById("editSlug"), editTitle: document.getElementById("editTitle"), renameBtn: document.getElementById("renameBtn"), textControls: document.getElementById("textControls"), imageControls: document.getElementById("imageControls"), reloadBtn: document.getElementById("reloadBtn"), saveBtn: document.getElementById("saveBtn"), editMsg: document.getElementById("editMsg"), previewFrame: document.getElementById("previewFrame")
+    };
+    function setMsg(el, m, ok = false) { el.className = "msg " + (ok ? "ok" : "err"); el.textContent = m || ""; }
+    function clearMsg(el) { el.className = "msg"; el.textContent = ""; }
+    function sanitizeSlug(v) { return String(v || "").toLowerCase().trim().replace(/\.html$/i, "").replace(/[^a-z0-9-_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, ""); }
+    function serializeDoc() { return "<!DOCTYPE html>\n" + state.editDoc.documentElement.outerHTML; }
+
+    async function api(url, options = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      const res = await fetch(url, Object.assign({}, options, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Request failed");
+      return data;
+    }
+
+    function setView(v) {
+      els.navAdd.classList.toggle("active", v === "add");
+      els.navEdit.classList.toggle("active", v === "edit");
+      els.addView.classList.toggle("hidden", v !== "add");
+      els.editView.classList.toggle("hidden", v !== "edit");
+      els.pageTitle.textContent = v === "add" ? "Them tour" : "Sua tour";
+    }
+
+    function renderTourList() {
+      els.tourList.innerHTML = "";
+      els.templateSlug.innerHTML = '<option value="">Khong dung template</option>';
+      state.tours.forEach((tour) => {
+        const item = document.createElement("div");
+        item.className = "tour-item" + (tour.slug === state.currentSlug ? " active" : "");
+        item.innerHTML = `<h4>${tour.title}</h4><p>${tour.slug} • ${new Date(tour.updatedAt).toLocaleString("vi-VN")}</p>`;
+        item.onclick = () => { setView("edit"); loadTour(tour.slug); };
+        els.tourList.appendChild(item);
+        const opt = document.createElement("option");
+        opt.value = tour.slug; opt.textContent = `${tour.title} (${tour.slug})`;
+        els.templateSlug.appendChild(opt);
+      });
+    }
+
+    async function loadTours(silent = false) {
+      const old = state.tours.map((t) => t.slug).join("|");
+      state.tours = (await api("/api/tours")).tours || [];
+      const now = state.tours.map((t) => t.slug).join("|");
+      renderTourList();
+      if (old !== now && !silent) els.autoStatus.textContent = "Danh sach tour da cap nhat theo thoi gian that.";
+    }
+
+    function refreshPreview() { if (state.editDoc) els.previewFrame.srcdoc = serializeDoc(); }
+
+    function buildControls() {
+      els.textControls.innerHTML = ""; els.imageControls.innerHTML = "";
+      if (!state.editDoc) return;
+      const textEls = state.editDoc.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,a,li,span,strong,em,button,label");
+      let i = 0;
+      textEls.forEach((el) => {
+        const txt = (el.textContent || "").trim();
+        if (!txt || txt.length > 220) return;
+        const box = document.createElement("div"); box.className = "ctl"; box.innerHTML = `<small>${el.tagName.toLowerCase()} #${++i}</small>`;
+        const ta = document.createElement("textarea"); ta.rows = 2; ta.value = txt;
+        ta.oninput = () => { el.textContent = ta.value; refreshPreview(); };
+        box.appendChild(ta); els.textControls.appendChild(box);
+      });
+      const imgs = state.editDoc.body.querySelectorAll("img");
+      let n = 0;
+      imgs.forEach((img) => {
+        const box = document.createElement("div"); box.className = "ctl"; box.innerHTML = `<small>img #${++n}</small>`;
+        const src = document.createElement("input"); src.value = img.getAttribute("src") || ""; src.placeholder = "URL hinh";
+        src.oninput = () => { img.setAttribute("src", src.value); refreshPreview(); };
+        const alt = document.createElement("input"); alt.value = img.getAttribute("alt") || ""; alt.placeholder = "Alt";
+        alt.oninput = () => { img.setAttribute("alt", alt.value); refreshPreview(); };
+        box.appendChild(src); box.appendChild(alt); els.imageControls.appendChild(box);
+      });
+    }
+
+    async function loadTour(slug) {
+      clearMsg(els.editMsg);
+      const data = await api(`/api/tours/${encodeURIComponent(slug)}`);
+      state.currentSlug = data.slug;
+      els.editSlug.value = data.slug;
+      els.editTitle.value = data.title || "";
+      state.editDoc = new DOMParser().parseFromString(data.htmlContent, "text/html");
+      buildControls();
+      refreshPreview();
+      renderTourList();
+    }
+
+    async function saveTour() {
+      if (!state.currentSlug || !state.editDoc) return setMsg(els.editMsg, "Hay chon tour truoc");
+      const slug = sanitizeSlug(els.editSlug.value);
+      const title = els.editTitle.value.trim();
+      await api(`/api/tours/${encodeURIComponent(slug)}`, { method: "PUT", body: JSON.stringify({ title, htmlContent: serializeDoc() }) });
+      state.currentSlug = slug;
+      await loadTours(true);
+      setMsg(els.editMsg, "Da luu landing page", true);
+    }
+
+    async function renameTour() {
+      if (!state.currentSlug) return setMsg(els.editMsg, "Hay chon tour truoc");
+      const newSlug = sanitizeSlug(els.editSlug.value);
+      const newTitle = els.editTitle.value.trim();
+      const data = await api(`/api/tours/${encodeURIComponent(state.currentSlug)}/rename`, { method: "PUT", body: JSON.stringify({ newSlug, newTitle }) });
+      state.currentSlug = data.slug;
+      await loadTours(true);
+      await loadTour(state.currentSlug);
+      setMsg(els.editMsg, "Da doi ten tour", true);
+    }
+
+    async function createTour() {
+      clearMsg(els.addMsg);
+      try {
+        const slug = sanitizeSlug(els.newSlug.value);
+        const title = els.newTitle.value.trim();
+        const templateSlug = els.templateSlug.value;
+        const data = await api("/api/tours", { method: "POST", body: JSON.stringify({ slug, title, templateSlug }) });
+        await loadTours(true);
+        setMsg(els.addMsg, "Da tao tour moi", true);
+        setView("edit");
+        await loadTour(data.slug);
+      } catch (e) {
+        setMsg(els.addMsg, e.message || "Tao tour that bai");
+      }
+    }
+
+    function startPolling() {
+      if (state.pollingId) clearInterval(state.pollingId);
+      state.pollingId = setInterval(async () => { try { await loadTours(true); } catch (_) {} }, 3000);
+    }
+
+    async function login() {
+      clearMsg(els.loginMsg);
+      try {
+        const data = await api("/api/login", { method: "POST", body: JSON.stringify({ account: els.account.value.trim(), password: els.password.value }) });
+        state.token = data.token;
+        localStorage.setItem("vk_admin_token", state.token);
+        els.loginView.classList.add("hidden");
+        els.appView.classList.remove("hidden");
+        await loadTours();
+        startPolling();
+      } catch (e) {
+        setMsg(els.loginMsg, e.message || "Dang nhap that bai");
+      }
+    }
+
+    function logout() {
+      state.token = "";
+      state.currentSlug = "";
+      localStorage.removeItem("vk_admin_token");
+      if (state.pollingId) clearInterval(state.pollingId);
+      els.appView.classList.add("hidden");
+      els.loginView.classList.remove("hidden");
+    }
+
+    els.loginBtn.onclick = login;
+    els.password.onkeydown = (e) => { if (e.key === "Enter") login(); };
+    els.navAdd.onclick = () => setView("add");
+    els.navEdit.onclick = () => setView("edit");
+    els.logoutBtn.onclick = logout;
+    els.createBtn.onclick = createTour;
+    els.renameBtn.onclick = async () => { try { await renameTour(); } catch (e) { setMsg(els.editMsg, e.message || "Doi ten that bai"); } };
+    els.saveBtn.onclick = async () => { try { await saveTour(); } catch (e) { setMsg(els.editMsg, e.message || "Luu that bai"); } };
+    els.reloadBtn.onclick = async () => { if (!state.currentSlug) return; await loadTour(state.currentSlug); setMsg(els.editMsg, "Da tai lai controls", true); };
+
+    (async function init() {
+      if (!state.token) return;
+      try {
+        els.loginView.classList.add("hidden");
+        els.appView.classList.remove("hidden");
+        await loadTours();
+        startPolling();
+      } catch (_) {
+        logout();
+      }
+    })();
+  </script>
+</body>
+</html>
